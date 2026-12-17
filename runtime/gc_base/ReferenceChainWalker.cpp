@@ -33,6 +33,7 @@
 
 #include "ClassIteratorClassSlots.hpp"
 #include "ClassIteratorDeclarationOrder.hpp"
+#include "ClassLoaderClassesIterator.hpp"
 #if JAVA_SPEC_VERSION >= 24
 #include "ContinuationSlotIterator.hpp"
 #endif /* JAVA_SPEC_VERSION >= 24 */
@@ -403,22 +404,26 @@ MM_ReferenceChainWalker::scanClassLoaderClasses(J9Object *loaderObject)
 {
 	J9VMThread *vmThread = (J9VMThread *)_env->getLanguageVMThread();
 	J9ClassLoader *loader = J9VMJAVALANGCLASSLOADER_VMREF(vmThread, loaderObject);
+	/* Hidden classes are only stored in the anonymous class loader, so skipping it also skips them. */
 	if ((NULL == loader) || J9_ARE_ANY_BITS_SET(loader->flags, J9CLASSLOADER_ANON_CLASS_LOADER)) {
 		return;
 	}
 
-	J9InternalVMFunctions const *vmFuncs = _javaVM->internalVMFunctions;
-	J9HashTableState walkState;
-	J9Class *clazz = vmFuncs->hashClassTableStartDo(loader, &walkState, J9_HASH_TABLE_STATE_FLAG_SKIP_HIDDEN);
-	while (NULL != clazz) {
-		/* The table also contains classes for which this is only the initiating loader. */
-		if (loader == clazz->classLoader) {
-			doClassSlot(clazz, J9GC_REFERENCE_TYPE_CLASSLOADER_CLASS, -1, loaderObject);
-			if (_isTerminating) {
-				break;
-			}
+	GC_ClassLoaderClassesIterator iterator(_extensions, loader);
+	J9Class *clazz = NULL;
+	while (NULL != (clazz = iterator.nextClass())) {
+		/* The iterator returns classes for which this is only the initiating loader. */
+		if (loader != clazz->classLoader) {
+			continue;
 		}
-		clazz = vmFuncs->hashClassTableNextDo(&walkState);
+		/* For the system loader the iterator returns primitive type classes which are not defined from a class file. */
+		if (J9ROMCLASS_IS_PRIMITIVE_TYPE(clazz->romClass)) {
+			continue;
+		}
+		doClassSlot(clazz, J9GC_REFERENCE_TYPE_CLASSLOADER_CLASS, -1, loaderObject);
+		if (_isTerminating) {
+			break;
+		}
 	}
 }
 
