@@ -175,6 +175,10 @@ setPortableError(J9PortLibrary *portLibrary, const char * sysvfxName, int32_t sy
 	char * errmsgbuff = NULL;
 	int32_t errmsglen = J9ERROR_DEFAULT_BUFFER_SIZE;
 	int32_t portableErrno = sysvfx;
+#if defined(J9ZOS390)
+	/* errno2 is only valid until the next library call, read it first. */
+	uint32_t errno2 = (uint32_t)__errno2();
+#endif /* defined(J9ZOS390) */
 
 	switch (sysverrno) {
 #if defined(EACCES)
@@ -240,9 +244,15 @@ setPortableError(J9PortLibrary *portLibrary, const char * sysvfxName, int32_t sy
 	}
 	
 	/*Get size of str_printf buffer (it includes null terminator)*/
+#if defined(J9ZOS390)
+	errmsglen = omrstr_printf(NULL, 0,
+			"%s%s, errno2 0x%x", sysvfxName,
+			strerror(sysverrno), errno2);
+#else /* defined(J9ZOS390) */
 	errmsglen = omrstr_printf(NULL, 0,
 			"%s%s", sysvfxName,
 			strerror(sysverrno));
+#endif /* defined(J9ZOS390) */
 	if (errmsglen <= 0) {
 		/*Set the error with no message*/
 		omrerror_set_last_error(sysverrno, portableErrno);
@@ -258,9 +268,15 @@ setPortableError(J9PortLibrary *portLibrary, const char * sysvfxName, int32_t sy
 	}
 	
 	/*Fill the buffer using str_printf*/
+#if defined(J9ZOS390)
+	omrstr_printf(errmsgbuff,
+			errmsglen, "%s%s, errno2 0x%x", sysvfxName,
+			strerror(sysverrno), errno2);
+#else /* defined(J9ZOS390) */
 	omrstr_printf(errmsgbuff,
 			errmsglen, "%s%s", sysvfxName,
 			strerror(sysverrno));
+#endif /* defined(J9ZOS390) */
 
 	/*Set the error message*/
 	omrerror_set_last_error_with_message(portableErrno,

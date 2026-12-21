@@ -1203,7 +1203,12 @@ SH_OSCachesysv::acquireWriteLock(UDATA lockID)
 		I_32 myerror = j9error_last_error_number();
 		if ( ((I_32)(myerror | 0xFFFF0000)) != J9PORT_ERROR_SYSV_IPC_ERRNO_EINTR) {
 #if !defined(WIN32)
+#if defined(J9ZOS390)
+			/* The stored message includes errno2 (the reason code). */
+			OSC_ERR_TRACE3(J9NLS_SHRC_CC_SYSV_ACQUIRE_LOCK_FAILED_ENTER_MUTEX_PLATFORM_MSG, j9shsem_deprecated_getid(_semhandle), myerror, j9error_last_error_message());
+#else /* defined(J9ZOS390) */
 			OSC_ERR_TRACE2(J9NLS_SHRC_CC_SYSV_ACQUIRE_LOCK_FAILED_ENTER_MUTEX, j9shsem_deprecated_getid(_semhandle), myerror);
+#endif /* defined(J9ZOS390) */
 #else /* !defined(WIN32) */
 			OSC_ERR_TRACE1(J9NLS_SHRC_CC_ACQUIRE_LOCK_FAILED_ENTER_MUTEX, myerror);
 #endif /* !defined(WIN32) */
