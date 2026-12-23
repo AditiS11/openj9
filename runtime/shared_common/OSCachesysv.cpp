@@ -1202,11 +1202,16 @@ SH_OSCachesysv::acquireWriteLock(UDATA lockID)
 		/* CMVC 97181 : Don't print error message because if JVM terminates with ^C signal, this function will return -1 and this is not an error*/
 		I_32 myerror = j9error_last_error_number();
 		if ( ((I_32)(myerror | 0xFFFF0000)) != J9PORT_ERROR_SYSV_IPC_ERRNO_EINTR) {
-#if !defined(WIN32)
-			OSC_ERR_TRACE2(J9NLS_SHRC_CC_SYSV_ACQUIRE_LOCK_FAILED_ENTER_MUTEX, j9shsem_deprecated_getid(_semhandle), myerror);
-#else /* !defined(WIN32) */
+#if defined(WIN32)
 			OSC_ERR_TRACE1(J9NLS_SHRC_CC_ACQUIRE_LOCK_FAILED_ENTER_MUTEX, myerror);
-#endif /* !defined(WIN32) */
+#elif defined(J9ZOS390) /* defined(WIN32) */
+			/* Read into locals so the order is fixed; C++ does not define argument evaluation order. */
+			const char *platformMsg = j9error_last_error_message();
+			I_32 reasonCode = j9error_last_error_reason_code();
+			OSC_ERR_TRACE4(J9NLS_SHRC_CC_SYSV_ACQUIRE_LOCK_FAILED_ENTER_MUTEX_PLATFORM_MSG, j9shsem_deprecated_getid(_semhandle), myerror, platformMsg, (U_32)reasonCode);
+#else /* defined(WIN32) */
+			OSC_ERR_TRACE2(J9NLS_SHRC_CC_SYSV_ACQUIRE_LOCK_FAILED_ENTER_MUTEX, j9shsem_deprecated_getid(_semhandle), myerror);
+#endif /* defined(WIN32) */
 			Trc_SHR_OSC_enterMutex_Exit3(myerror);
 			return -1;
 		}

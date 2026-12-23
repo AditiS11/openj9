@@ -175,6 +175,10 @@ setPortableError(J9PortLibrary *portLibrary, const char * sysvfxName, int32_t sy
 	char * errmsgbuff = NULL;
 	int32_t errmsglen = J9ERROR_DEFAULT_BUFFER_SIZE;
 	int32_t portableErrno = sysvfx;
+#if defined(J9ZOS390)
+	/* Read the reason code first, before any other call can overwrite it. */
+	int32_t reasonCode = (int32_t)__errno2();
+#endif /* defined(J9ZOS390) */
 
 	switch (sysverrno) {
 #if defined(EACCES)
@@ -263,8 +267,13 @@ setPortableError(J9PortLibrary *portLibrary, const char * sysvfxName, int32_t sy
 			strerror(sysverrno));
 
 	/*Set the error message*/
+#if defined(J9ZOS390)
+	omrerror_set_last_error_with_message_and_reason_code(portableErrno,
+			errmsgbuff, reasonCode);
+#else /* defined(J9ZOS390) */
 	omrerror_set_last_error_with_message(portableErrno,
 			errmsgbuff);
+#endif /* defined(J9ZOS390) */
 
 	/*Free the buffer*/
 	omrmem_free_memory(errmsgbuff);

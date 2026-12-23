@@ -470,6 +470,11 @@ extern J9_CFUNC int32_t j9port_isCompatible(struct J9PortLibraryVersion *expecte
 #define j9error_last_error_message() OMRPORT_FROM_J9PORT(privatePortLibrary)->error_last_error_message(OMRPORT_FROM_J9PORT(privatePortLibrary))
 #define j9error_set_last_error(param1,param2) OMRPORT_FROM_J9PORT(privatePortLibrary)->error_set_last_error(OMRPORT_FROM_J9PORT(privatePortLibrary),param1,param2)
 #define j9error_set_last_error_with_message(param1,param2) OMRPORT_FROM_J9PORT(privatePortLibrary)->error_set_last_error_with_message(OMRPORT_FROM_J9PORT(privatePortLibrary),param1,param2)
+#if defined(J9ZOS390)
+#define j9error_set_last_error_with_message_and_reason_code(param1,param2,param3) OMRPORT_FROM_J9PORT(privatePortLibrary)->error_set_last_error_with_message_and_reason_code(OMRPORT_FROM_J9PORT(privatePortLibrary),param1,param2,param3)
+#define j9error_last_error_reason_code() OMRPORT_FROM_J9PORT(privatePortLibrary)->error_last_error_reason_code(OMRPORT_FROM_J9PORT(privatePortLibrary))
+#endif /* defined(J9ZOS390) */
+
 #define j9time_startup() OMRPORT_FROM_J9PORT(privatePortLibrary)->time_startup(OMRPORT_FROM_J9PORT(privatePortLibrary))
 #define j9time_shutdown() OMRPORT_FROM_J9PORT(privatePortLibrary)->time_shutdown(OMRPORT_FROM_J9PORT(privatePortLibrary))
 #define j9time_msec_clock() OMRPORT_FROM_J9PORT(privatePortLibrary)->time_msec_clock(OMRPORT_FROM_J9PORT(privatePortLibrary))
